@@ -1,10 +1,4 @@
--- Native LSP only (no rustaceanvim). Install rust-analyzer via rustup: `rustup component add rust-analyzer`.
-return {
-  {
-    server = "rust_analyzer",
-    cmd = { "rust-analyzer" },
-    filetypes = { "rust" },
-    root_markers = { "Cargo.toml", "rust-project.json", ".git" },
-    settings = { ["rust-analyzer"] = { check = { command = "clippy" } } },
-  },
-}
+-- Rust is handled by rustaceanvim (lua/plugins/init.lua), which starts rust-analyzer itself. No native server is
+-- declared here on purpose: two clients for one buffer would double every diagnostic and completion.
+-- Install the server with: rustup component add rust-analyzer rust-src
+return {}

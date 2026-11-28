@@ -27,6 +27,9 @@ function M.load()
   local names = repo_names(root)
 
   for _, file in ipairs(vim.fn.sort(vim.fn.glob(dir .. "/*.lua", false, true))) do
+    -- An init.lua is never a project file. (If the projects directory holds a copy of this config, running its init.lua
+    -- would load the config from inside itself, recursively.)
+    if vim.fs.basename(file) == "init.lua" then goto continue end
     local ok, spec = pcall(dofile, file)
     if not ok then
       vim.notify("Project file " .. file .. ": " .. tostring(spec), vim.log.levels.ERROR)
@@ -42,6 +45,7 @@ function M.load()
         end
       end
     end
+    ::continue::
   end
 end
 

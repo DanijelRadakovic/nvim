@@ -105,8 +105,10 @@ return {
   { "folke/which-key.nvim", event = "VeryLazy", opts = {} },
   { "nvim-tree/nvim-tree.lua", dependencies = { "nvim-tree/nvim-web-devicons" },
     keys = {
-      { "<leader>t", "<cmd>NvimTreeToggle<cr>", desc = "File tree" },
-      { "<leader>T", "<cmd>NvimTreeFindFile<cr>", desc = "Reveal current file in tree" },
+      -- <leader>b ("browse"), not <leader>t: that prefix belongs to the terminals (<leader>tt, tn, ts, t1..t9, tb), and a
+      -- mapping on the bare prefix makes every one of them wait for the timeout
+      { "<leader>b", "<cmd>NvimTreeToggle<cr>", desc = "File tree" },
+      { "<leader>B", "<cmd>NvimTreeFindFile<cr>", desc = "Reveal current file in tree" },
     },
     opts = {
       view = { width = 35 },
@@ -131,7 +133,8 @@ return {
         vim.keymap.set("n", "l", api.node.open.edit, o("Expand folder / open file"))
       end,
       git = { enable = true, ignore = false },
-      filters = { custom = { "^\\.git$", "^\\.build$", "^\\.cache$" } },
+      -- a project adds more via vim.g.project_tree_ignore (vim regexes on the file name, read when the tree first opens)
+      filters = { custom = vim.list_extend({ "^\\.git$", "^\\.build$", "^\\.cache$" }, vim.g.project_tree_ignore or {}) },
     } },
   { "sindrets/diffview.nvim", cmd = { "DiffviewOpen", "DiffviewFileHistory" },
     keys = {
@@ -144,4 +147,44 @@ return {
     keys = { { "<leader>mp", "<cmd>RenderMarkdown toggle<cr>", desc = "Toggle markdown rendering" } },
     opts = { code = { sign = false }, heading = { sign = false } } },
   { "stevearc/oil.nvim", opts = {}, keys = { { "-", "<cmd>Oil<cr>", desc = "File explorer" } } },
+
+  -- Rust: rustaceanvim starts and configures rust-analyzer itself (do NOT also enable a `rust_analyzer` server: see
+  -- lua/lang/rust.lua). It is a filetype plugin, already lazy. Needs `rustup component add rust-analyzer rust-src`.
+  -- Configuration is the global table vim.g.rustaceanvim; a project file (config/projects.lua) may set parts of it
+  -- before this runs, and they win over the defaults below.
+  { "mrcjkb/rustaceanvim", version = "^9", lazy = false,
+    init = function()
+      local defaults = {
+        server = {
+          default_settings = {
+            ["rust-analyzer"] = {
+              check = { command = "clippy" },
+              cargo = { buildScripts = { enable = true } },
+              procMacro = { enable = true },
+            },
+          },
+          -- The generic LSP keys (gd, gr, K, <leader>rn, <leader>ca, <leader>l, ...) come from the LspAttach autocmd in
+          -- config/lsp.lua. These are the Rust extras, all under <leader>r (<leader>rn stays "rename").
+          on_attach = function(_, bufnr)
+            local m = function(lhs, rhs, d) vim.keymap.set("n", lhs, rhs, { buffer = bufnr, silent = true, desc = d }) end
+            local rl = function(...) local a = { ... }; return function() vim.cmd.RustLsp(a) end end
+            m("K", rl("hover", "actions"), "Hover (with actions)")
+            m("<leader>ca", rl("codeAction"), "Code action (grouped)")
+            m("<leader>rr", rl("runnables"), "Rust: run ...")
+            m("<leader>rt", rl("testables"), "Rust: test ...")
+            m("<leader>rl", rl("runnables", "last"), "Rust: run last")
+            m("<leader>re", rl("explainError"), "Rust: explain error")
+            m("<leader>rd", rl("renderDiagnostic"), "Rust: render diagnostic")
+            m("<leader>rm", rl("expandMacro"), "Rust: expand macro")
+            m("<leader>rc", rl("openCargo"), "Rust: open Cargo.toml")
+            m("<leader>rp", rl("parentModule"), "Rust: parent module")
+            m("<leader>rD", rl("openDocs"), "Rust: docs.rs for symbol")
+            m("<leader>rj", rl("joinLines"), "Rust: join lines")
+          end,
+        },
+      }
+      local project = vim.g.rustaceanvim
+      if type(project) == "function" then project = project() end
+      vim.g.rustaceanvim = vim.tbl_deep_extend("force", defaults, project or {})
+    end },
 }

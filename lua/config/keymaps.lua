@@ -108,5 +108,5 @@ for i = 1, 9 do
   end, { desc = "Terminal " .. i })
 end
 map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Leave terminal mode" })
-vim.api.nvim_create_autocmd("TermOpen", { callback = function() vim.wo.number, vim.wo.relativenumber = false, false end })
+-- (line numbers are switched off in terminals and back on for files in config/options.lua)
 
